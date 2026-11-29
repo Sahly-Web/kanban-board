@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kanban Task Board | Sahly Web</title><style>
+:root{--bg:#f4f7fb;--card:#fff;--tx:#0f1b2d;--mut:#64748b;--pri:#0ea5e9;--pri2:#0369a1;--bd:#e2e8f0;--ok:#16a34a;--bad:#dc2626;--sh:0 4px 20px rgba(15,27,45,.08)}
+[data-theme=dark]{--bg:#050d1f;--card:#0d1a33;--tx:#e6f0ff;--mut:#8aa0c0;--bd:#1b2c4d;--sh:0 4px 20px rgba(0,0,0,.4)}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--tx);line-height:1.5}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700}.brand i{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#22d3ee,#0369a1);display:inline-block}
+main{max-width:1100px;margin:0 auto;padding:24px}h1{margin:0 0 4px;font-size:26px}p.sub{margin:0 0 20px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;box-shadow:var(--sh)}
+.grid{display:grid;gap:16px}.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.g3{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}.g4{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
+button{cursor:pointer;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:600;background:var(--pri);color:#fff}button:hover{background:var(--pri2)}
+button.ghost{background:transparent;color:var(--tx);border:1px solid var(--bd)}button.ghost:hover{background:var(--bg)}button.bad{background:var(--bad)}button.sm{padding:5px 10px;font-size:13px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--bd);font-size:14px}th{color:var(--mut);font-weight:600}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;background:var(--bg);border:1px solid var(--bd)}
+.stat{font-size:26px;font-weight:700}.mut{color:var(--mut)}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
+.ok{color:var(--ok)}.neg{color:var(--bad)}.bar{height:8px;background:var(--bd);border-radius:9px;overflow:hidden}.bar>b{display:block;height:100%;background:var(--pri)}
+footer{text-align:center;color:var(--mut);padding:30px;font-size:13px}
+@media print{header,footer,.noprint{display:none!important}body{background:#fff;color:#000}}
+</style></head><body>
+<header><div class="brand"><i></i><span>Sahly Web</span></div><button id="tt" class="ghost sm" title="Day / night">Day / Night</button></header>
+<main><h1>Kanban Task Board</h1><p class="sub">Drag cards between columns. Tasks are saved in your browser.</p>
+<div class="card row"><input id="t" placeholder="New task..." style="flex:1;min-width:200px"><select id="pr" style="width:130px"><option>Low</option><option selected>Medium</option><option>High</option></select><button id="add">Add task</button></div><br>
+<div class="grid g3" id="cols"></div></main><footer>Built by Sahly Web. Fast, modern websites and web systems.</footer>
+<script>const K='kb_';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem('sw_'+K+k))??d}catch(e){return d}},set:(k,v)=>localStorage.setItem('sw_'+K+k,JSON.stringify(v))};
+const uid=()=>Math.random().toString(36).slice(2,9),money=n=>'$'+Number(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function theme(t){document.documentElement.dataset.theme=t;localStorage.setItem('sw_theme',t)}
+theme(localStorage.getItem('sw_theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+$('#tt').onclick=()=>theme(document.documentElement.dataset.theme=='dark'?'light':'dark');
+function csv(name,rows){const t=rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download=name;a.click()}
+
+
+const COLS=['To do','In progress','Done'];let T=store.get('t',[{id:'a',t:'Design landing page',c:0,p:'High'},{id:'b',t:'Write API docs',c:1,p:'Medium'},{id:'c',t:'Set up hosting',c:2,p:'Low'}]);
+function draw(){store.set('t',T);$('#cols').innerHTML=COLS.map((n,i)=>`<div class=card data-c=${i} style="min-height:260px"><div class="row sp"><b>${n}</b><span class=pill>${T.filter(x=>x.c==i).length}</span></div>${T.filter(x=>x.c==i).map(x=>`<div class=card draggable=true data-id=${x.id} style="margin-top:10px;padding:12px;cursor:grab"><div>${esc(x.t)}</div><div class="row sp" style="margin-top:6px"><span class=pill style="color:${x.p=='High'?'var(--bad)':x.p=='Low'?'var(--ok)':'var(--pri)'}">${x.p}</span><button class="sm ghost" data-d=${x.id}>Delete</button></div></div>`).join('')}</div>`).join('');
+$$('[draggable]').forEach(e=>e.ondragstart=ev=>ev.dataTransfer.setData('id',e.dataset.id));$$('[data-c]').forEach(c=>{c.ondragover=e=>e.preventDefault();c.ondrop=e=>{const t=T.find(x=>x.id==e.dataTransfer.getData('id'));if(t){t.c=+c.dataset.c;draw()}}});$$('[data-d]').forEach(b=>b.onclick=()=>{T=T.filter(x=>x.id!=b.dataset.d);draw()})}
+$('#add').onclick=()=>{const v=$('#t').value.trim();if(!v)return;T.push({id:uid(),t:v,c:0,p:$('#pr').value});$('#t').value='';draw()};$('#t').onkeydown=e=>e.key=='Enter'&&$('#add').click();draw();</script></body></html>
